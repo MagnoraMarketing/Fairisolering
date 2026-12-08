@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@theme {
+  /* Skovgrøn – primær brandfarve */
+  --color-forest-950: #0f2119;
+  --color-forest-900: #163024;
+  --color-forest-800: #1f3d2f;
+  --color-forest-700: #2a4f3d;
+  --color-forest-600: #366450;
+  --color-forest-500: #4a7c64;
+  --color-forest-400: #6f9a83;
+  --color-forest-300: #9dbca9;
+  --color-forest-200: #c7dace;
+  --color-forest-100: #e3ede6;
+  --color-forest-50: #f2f7f3;
+
+  /* Varme neutrale */
+  --color-cream: #f7f3ec;
+  --color-sand-50: #fbf9f5;
+  --color-sand-100: #f1ebe0;
+  --color-sand-200: #e6dccb;
+  --color-sand-300: #d4c5ac;
+  --color-sand-500: #a38f70;
+  --color-stone-700: #4a443c;
+  --color-ink: #1b1d1a;
+
+  /* Varm accent til CTA (teglsten/kobber) */
+  --color-clay-700: #8f4521;
+  --color-clay-600: #a8532a;
+  --color-clay-500: #c06a3c;
+  --color-clay-100: #f6e4d8;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  --shadow-soft: 0 1px 2px rgb(16 33 25 / 0.04), 0 8px 24px -12px rgb(16 33 25 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(16 33 25 / 0.04), 0 24px 48px -20px rgb(16 33 25 / 0.25);
+
+  --animate-fade-up: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    @apply bg-sand-50 text-ink font-sans;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+  }
+  ::selection { @apply bg-forest-200 text-forest-950; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-clay-500; }
+}
+
+@utility container-x { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+@utility eyebrow { @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-forest-600; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-[15px] font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60; }
+@utility btn-primary { @apply btn bg-clay-600 text-white shadow-[0_8px_20px_-8px_rgb(168_83_42/0.6)] hover:bg-clay-700 hover:-translate-y-0.5; }
+@utility btn-dark { @apply btn bg-forest-800 text-white hover:bg-forest-900 hover:-translate-y-0.5; }
+@utility btn-ghost { @apply btn border border-forest-800/15 bg-white/70 text-forest-900 backdrop-blur hover:border-forest-800/30 hover:bg-white; }
+@utility btn-light { @apply btn bg-white text-forest-900 hover:bg-cream hover:-translate-y-0.5; }
+@utility card { @apply rounded-3xl border border-forest-900/[0.06] bg-white shadow-soft; }
+@utility input { @apply w-full rounded-xl border border-forest-900/15 bg-white px-4 py-3 text-[15px] text-ink placeholder:text-stone-700/50 transition focus:border-forest-500 focus:ring-4 focus:ring-forest-200/60 focus:outline-none; }
+@utility label { @apply mb-1.5 block text-sm font-medium text-forest-900; }
+@utility chip { @apply inline-flex items-center gap-1.5 rounded-full bg-forest-50 px-3 py-1 text-xs font-medium text-forest-700 ring-1 ring-forest-200/70; }
+
+@layer components {
+  .prose-fair { @apply text-[17px] leading-relaxed text-stone-700; }
+  .prose-fair h2 { @apply mt-12 mb-4 text-3xl text-forest-900 md:text-[2rem]; }
+  .prose-fair h3 { @apply mt-8 mb-3 text-xl text-forest-900; }
+  .prose-fair p { @apply my-4; }
+  .prose-fair ul { @apply my-5 space-y-2 pl-0; }
+  .prose-fair ul > li { @apply relative pl-7; }
+  .prose-fair ul > li::before { content: ""; @apply absolute left-1 top-[0.65em] h-2 w-2 rounded-full bg-forest-400; }
+  .prose-fair ol { @apply my-5 list-decimal space-y-2 pl-6; }
+  .prose-fair a { @apply font-medium text-forest-700 underline decoration-forest-300 underline-offset-4 hover:decoration-forest-700; }
+  .prose-fair strong { @apply font-semibold text-forest-900; }
+  .prose-fair table { @apply my-6 w-full overflow-hidden rounded-xl text-left text-[15px]; }
+  .prose-fair th { @apply bg-forest-50 px-4 py-3 font-semibold text-forest-900; }
+  .prose-fair td { @apply border-t border-forest-900/10 px-4 py-3; }
+  .prose-fair blockquote { @apply my-6 rounded-2xl border-l-4 border-forest-400 bg-forest-50 px-6 py-4 text-forest-900; }
+}
+
+/* Scroll-reveal – respekterer reduceret bevægelse */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  html { scroll-behavior: auto; }
+}
+
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+
+/* Grid-børn må aldrig presse layoutet bredere end skærmen (lange ord/inputfelter på mobil) */
+@layer base {
+  .grid > * { min-width: 0; }
+}
