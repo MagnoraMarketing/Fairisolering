@@ -1,0 +1,122 @@
+// Fair Isolering – datamodel
+// Kør `npx prisma migrate deploy` i produktion og `npm run db:seed` for startindhold.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LeadStatus {
+  NY
+  KONTAKTET
+  TILBUD_SENDT
+  OPFOELGNING
+  VUNDET
+  TABT
+}
+
+model Lead {
+  id        String     @id @default(cuid())
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  status    LeadStatus @default(NY)
+
+  // Kontakt
+  name    String
+  phone   String
+  email   String
+  message String?
+
+  // Adresse (DAR husnummer-id = tidligere DAWA adgangsadresse-id)
+  address      String?
+  addressId    String?
+  postalCode   String?
+  city         String?
+
+  // Kontekst
+  source   String  // "beregner" | "kontakt" | "serviceside" | ...
+  pagePath String?
+  services String[] // fx ["hulmur", "loft"]
+  wallType String?
+
+  // Beregning
+  bbrData        Json? // normaliserede BBR-data som de blev hentet
+  bbrConfirmed   Json? // data som kunden har bekræftet/rettet
+  calculation    Json? // fuldt beregningsresultat inkl. prisparametre-version
+  wallAreaM2     Float?
+  atticAreaM2    Float?
+  priceLow       Int?
+  priceHigh      Int?
+
+  // GDPR
+  privacyNoticeShownAt DateTime  @default(now())
+  marketingConsent     Boolean   @default(false)
+  marketingConsentAt   DateTime?
+  consentText          String?
+
+  // Tracking (uden persondata)
+  utm Json?
+
+  // Internt
+  internalNotes String?
+  notifiedAt    DateTime?
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PricingConfig {
+  id        String   @id @default("default")
+  data      Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+model Post {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  title           String
+  excerpt         String
+  content         String    // Markdown
+  category        String
+  metaTitle       String?
+  metaDescription String?
+  coverImage      String?
+  coverAlt        String?
+  published       Boolean   @default(false)
+  publishedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  faq             Json?     // [{ q, a }]
+
+  @@index([published, publishedAt])
+  @@index([category])
+}
+
+/// Kun verificerede anmeldelser må publiceres (verified + sourceUrl).
+model Review {
+  id         String   @id @default(cuid())
+  author     String
+  city       String?
+  rating     Int
+  text       String
+  source     String   // "Trustpilot" | "Google" | ...
+  sourceUrl  String?
+  reviewDate DateTime
+  verified   Boolean  @default(false)
+  published  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+/// Cache af eksterne opslag for at spare API-kvote (DanskAdresseAPI m.fl.)
+model ApiCache {
+  key       String   @id
+  value     Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
