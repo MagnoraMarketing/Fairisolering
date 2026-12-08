@@ -36,7 +36,7 @@ async function sendMail(to: string, subject: string, html: string, replyTo?: str
     await t.sendMail({ from, to, subject, html, replyTo });
     return;
   }
-  console.info(`[notify] Ingen mailudbyder konfigureret – mail til ${to}: "${subject}"`);
+  throw new Error(`Ingen mailudbyder konfigureret (RESEND_API_KEY eller SMTP_HOST) – mail til ${to} ikke sendt: "${subject}"`);
 }
 
 function leadHtml(lead: Lead) {
@@ -77,22 +77,24 @@ ${lead.priceLow ? `<p>Din vejledende pris: <strong>${kr(lead.priceLow)} – ${kr
 <p style="font-size:12px;color:#888">Du modtager denne mail, fordi du har udfyldt en formular på ${site.domain}. Læs hvordan vi behandler dine oplysninger: ${site.url}/privatlivspolitik</p></div>`;
 }
 
+/** Returnerer true, hvis virksomheden faktisk har fået leadet (mail eller webhook). */
 export async function notifyNewLead(lead: Lead) {
   const tasks: Promise<unknown>[] = [];
+  const ownerTasks: Promise<unknown>[] = [];
   const to = process.env.LEAD_NOTIFY_EMAIL;
-  if (to) tasks.push(sendMail(to, `Nyt lead: ${lead.name}${lead.address ? ` – ${lead.address}` : ""}`, leadHtml(lead), lead.email));
+  if (to) ownerTasks.push(sendMail(to, `Nyt lead: ${lead.name}${lead.address ? ` – ${lead.address}` : ""}`, leadHtml(lead), lead.email));
   if (process.env.SEND_CUSTOMER_CONFIRMATION !== "false") tasks.push(sendMail(lead.email, `Tak for din henvendelse – ${site.name}`, customerHtml(lead), site.email));
   if (process.env.LEAD_WEBHOOK_URL) {
-    tasks.push(
+    ownerTasks.push(
       fetch(process.env.LEAD_WEBHOOK_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ event: "lead.created", lead: { ...lead, adminUrl: `${site.url}/admin/leads/${lead.id}` } }),
         signal: AbortSignal.timeout(8000),
-      }),
+      }).then((r) => { if (!r.ok) throw new Error(`Webhook ${r.status}`); }),
     );
   }
-  const results = await Promise.allSettled(tasks);
-  results.forEach((r) => r.status === "rejected" && console.error("[notify]", r.reason));
-  return results.some((r) => r.status === "fulfilled");
+  const [owner, other] = await Promise.all([Promise.allSettled(ownerTasks), Promise.allSettled(tasks)]);
+  [...owner, ...other].forEach((r) => r.status === "rejected" && console.error("[notify]", r.reason instanceof Error ? r.reason.message : r.reason));
+  return owner.some((r) => r.status === "fulfilled");
 }

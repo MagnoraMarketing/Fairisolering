@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { readBlogFiles } from "@/lib/blog-files";
 
 export const CATEGORIES = [
   { slug: "priser-og-oekonomi", name: "Priser & økonomi" },
@@ -19,7 +20,11 @@ export async function getPublishedPosts(category?: string) {
       select: { slug: true, title: true, excerpt: true, category: true, publishedAt: true, updatedAt: true, coverImage: true, coverAlt: true, content: true },
     });
   } catch {
-    return [];
+    // Ingen database (fx første deploy): vis startartiklerne fra content/blog
+    const now = new Date();
+    return readBlogFiles()
+      .filter((p) => p.publishedAt! <= now && (!category || p.category === category))
+      .sort((a, b) => b.publishedAt!.getTime() - a.publishedAt!.getTime());
   }
 }
 
@@ -27,6 +32,6 @@ export async function getPost(slug: string) {
   try {
     return await prisma.post.findFirst({ where: { slug, published: true } });
   } catch {
-    return null;
+    return readBlogFiles().find((p) => p.slug === slug) ?? null;
   }
 }

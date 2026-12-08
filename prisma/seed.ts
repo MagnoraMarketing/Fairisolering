@@ -3,19 +3,14 @@ import { PrismaClient } from "@prisma/client";
 import fs from "node:fs";
 import path from "node:path";
 import { defaultPricing } from "../src/lib/pricing/config";
+import { parseBlogFile } from "../src/lib/blog-files";
 
 const prisma = new PrismaClient();
 
 function parse(file: string) {
-  const raw = fs.readFileSync(file, "utf8");
-  const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
-  if (!m) throw new Error(`Mangler frontmatter: ${file}`);
-  const meta: Record<string, string> = {};
-  for (const line of m[1].split("\n")) {
-    const i = line.indexOf(":");
-    if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
-  }
-  return { meta, content: m[2].trim() };
+  const r = parseBlogFile(fs.readFileSync(file, "utf8"));
+  if (!r) throw new Error(`Mangler frontmatter: ${file}`);
+  return r;
 }
 
 async function main() {

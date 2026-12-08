@@ -1,3 +1,4 @@
+import type { Lead } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -97,8 +98,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const lead = await prisma.lead.create({
-    data: {
+  const data = {
       name: d.name,
       phone: d.phone,
       email: d.email.toLowerCase(),
@@ -122,11 +122,31 @@ export async function POST(req: Request) {
       marketingConsentAt: d.marketingConsent ? new Date() : null,
       consentText: d.consentText,
       utm: d.utm,
-    },
-  });
+  };
+
+  let lead: Lead;
+  let stored = true;
+  try {
+    lead = await prisma.lead.create({ data });
+  } catch (e) {
+    // Databasen er utilgængelig: send leadet pr. mail/webhook i stedet, så det ikke går tabt
+    console.error("[leads] kunne ikke gemme i databasen", e instanceof Error ? e.message : e);
+    stored = false;
+    const now = new Date();
+    lead = {
+      ...data, id: `unsaved-${now.getTime()}`, createdAt: now, updatedAt: now, status: "NY",
+      message: data.message, address: data.address ?? null, addressId: data.addressId ?? null, postalCode: data.postalCode ?? null, city: data.city ?? null,
+      pagePath: data.pagePath ?? null, services: data.services ?? [], wallType: data.wallType ?? null, bbrData: data.bbrData ?? null, bbrConfirmed: (data.bbrConfirmed ?? null) as Lead["bbrConfirmed"],
+      calculation: (data.calculation ?? null) as Lead["calculation"], wallAreaM2: data.wallAreaM2 ?? null, atticAreaM2: data.atticAreaM2 ?? null, priceLow: data.priceLow ?? null, priceHigh: data.priceHigh ?? null,
+      privacyNoticeShownAt: now, consentText: data.consentText ?? null, utm: (data.utm ?? null) as Lead["utm"], internalNotes: null, notifiedAt: null,
+    } as Lead;
+  }
 
   const notified = await notifyNewLead(lead);
-  if (notified) await prisma.lead.update({ where: { id: lead.id }, data: { notifiedAt: new Date() } }).catch(() => {});
+  if (!stored && !notified) {
+    return NextResponse.json({ error: "Vi kunne desværre ikke modtage din forespørgsel lige nu. Prøv igen om lidt, eller kontakt os direkte." }, { status: 503 });
+  }
+  if (stored && notified) await prisma.lead.update({ where: { id: lead.id }, data: { notifiedAt: new Date() } }).catch(() => {});
 
   return NextResponse.json({ ok: true, id: lead.id, priceLow, priceHigh });
 }
